@@ -5,12 +5,25 @@
   "type": "module",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "doctor": "node src/doctor.js"
   },
   "license": "MIT",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "playwright-core": "^1.64.1",
     "zod": "^4.6.7"
-  }
+  },
+  "bin": {
+    "inacap-mcp": "src/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "moodle",
+    "inacap",
+    "model-context-protocol"
+  ]
 }

@@ -1,6 +1,7 @@
 // Gestión de la sesión del navegador. El usuario inicia sesión a mano (ADFS/SSO, posible MFA);
 // aquí solo se guarda y reutiliza el estado de cookies. Nunca se escriben credenciales.
 import { chromium } from "playwright-core";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -9,7 +10,6 @@ export const BASE = process.env.INACAP_BASE_URL || "https://aai.inacap.cl";
 export const STATE_DIR = process.env.INACAP_STATE_DIR || path.join(os.homedir(), ".inacap-mcp");
 export const STATE_FILE = path.join(STATE_DIR, "state.json");
 export const CACHE_DIR = path.join(STATE_DIR, "cache");
-const CHROMIUM = process.env.INACAP_CHROMIUM || "/usr/bin/chromium";
 const ALLOWED_SUFFIX = ".inacap.cl";
 
 fs.mkdirSync(CACHE_DIR, { recursive: true, mode: 0o700 });
@@ -30,8 +30,20 @@ export function isLoginUrl(url) {
   return u.hostname.startsWith("adfs.") || /\/login\//.test(u.pathname) || u.hostname.includes("login.microsoftonline");
 }
 
+/** Navegador a usar: INACAP_CHROMIUM > chromium/chrome en el PATH > Chrome instalado en rutas estándar (macOS/Windows). */
+export function findBrowser() {
+  if (process.env.INACAP_CHROMIUM) return { executablePath: process.env.INACAP_CHROMIUM };
+  const which = process.platform === "win32" ? "where" : "which";
+  for (const name of ["chromium", "chromium-browser", "google-chrome-stable", "google-chrome"]) {
+    const r = spawnSync(which, [name], { encoding: "utf8" });
+    if (r.status === 0 && r.stdout.trim()) return { executablePath: r.stdout.split(/\r?\n/)[0] };
+  }
+  return { channel: "chrome" };
+}
+const BROWSER = findBrowser();
+
 const launchOpts = (headless) => ({
-  executablePath: CHROMIUM,
+  ...BROWSER,
   headless,
   args: ["--disable-blink-features=AutomationControlled", "--autoplay-policy=no-user-gesture-required"],
 });
